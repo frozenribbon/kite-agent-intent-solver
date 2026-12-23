@@ -49,3 +49,42 @@ export class AgentIntentSolver {
     return { totalRecords: this.records.size, verifiedCount: verified };
   }
 }
+
+/**
+ * Edge-case assertion: an empty payload must still produce a deterministic
+ * SHA-256 digest and a PENDING record when no receipt is provided.
+ */
+(() => {
+  const solver = new AgentIntentSolver(
+    {
+      agentId: "test-agent",
+      accountAddress: "0x0000000000000000000000000000000000000000",
+    } as AgentConfig,
+    "0x" + "00".repeat(32),
+  );
+
+  const record = solver.processOperation({});
+  const expectedDigest = crypto
+    .createHash("sha256")
+    .update(JSON.stringify({}))
+    .digest("hex");
+
+  if (record.payloadDigest !== expectedDigest) {
+    throw new Error(
+      `Expected empty payload digest ${expectedDigest}, got ${record.payloadDigest}`,
+    );
+  }
+  if (record.status !== "PENDING") {
+    throw new Error(`Expected PENDING status without receipt, got ${record.status}`);
+  }
+  if (solver.getRecord(record.id) !== record) {
+    throw new Error("Expected record to be retrievable by id");
+  }
+
+  const stats = solver.getStats();
+  if (stats.totalRecords !== 1 || stats.verifiedCount !== 0) {
+    throw new Error(
+      `Unexpected stats: totalRecords=${stats.totalRecords}, verifiedCount=${stats.verifiedCount}`,
+    );
+  }
+})();
