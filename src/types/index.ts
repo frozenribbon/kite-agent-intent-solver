@@ -39,3 +39,29 @@ export interface ExecutionRecord {
   payloadDigest: string;
   receipt?: X402Receipt;
 }
+
+/**
+ * Returns true when an x402 payment requirement is no longer usable.
+ * Requirements are considered expired at or past their `expiry` timestamp.
+ */
+export function isX402RequirementExpired(
+  requirement: X402PaymentRequirement,
+  nowMs: number = Date.now()
+): boolean {
+  return nowMs >= requirement.expiry;
+}
+
+/**
+ * Validates that an x402 payment requirement is well-formed before use.
+ * Throws when the expiry window is invalid or the nonce is empty.
+ */
+export function assertValidX402Requirement(
+  requirement: X402PaymentRequirement
+): void {
+  if (!Number.isFinite(requirement.expiry) || requirement.expiry <= 0) {
+    throw new Error("Invalid x402 requirement: expiry must be a positive timestamp");
+  }
+  if (requirement.nonce.trim().length === 0) {
+    throw new Error("Invalid x402 requirement: nonce must not be empty");
+  }
+}
