@@ -3,6 +3,14 @@ import { AgentIntentSolver } from "../src/core/engine";
 import { X402PaymentHandler } from "../src/x402/client";
 import { X402PaymentRequirement } from "../src/types";
 
+/**
+ * End-to-end smoke tests for the Kite intent solver pipeline.
+ *
+ * Covers three scenarios against a mock configuration:
+ * 1. Creating a pending operation through {@link AgentIntentSolver.processOperation}.
+ * 2. Generating and verifying an x402 payment receipt via {@link X402PaymentHandler}.
+ * 3. Processing an operation with a verified receipt and checking solver stats.
+ */
 function runTests() {
   console.log("Running test suite for kite-agent-intent-solver...");
 
@@ -18,11 +26,14 @@ function runTests() {
   engine.initialize();
 
   // Test 1: Operation processing
+  // An unverified operation should be persisted as PENDING with a generated op_ id.
   const op = engine.processOperation({ action: "test_inference", query: "kite-protocol" });
   assert.strictEqual(op.status, "PENDING");
   assert.ok(op.id.startsWith("op_"));
 
   // Test 2: x402 receipt generation & verification
+  // Build a payment requirement and confirm the handler issues a receipt that
+  // binds to the configured payer address and validates against the requirement.
   const handler = new X402PaymentHandler("test-key", config.accountAddress);
   const requirement: X402PaymentRequirement = {
     scheme: "x402",
@@ -40,6 +51,8 @@ function runTests() {
   assert.ok(handler.verifyReceipt(receipt, requirement));
 
   // Test 3: Verified operation processing
+  // Supplying a valid receipt should transition the operation to VERIFIED and
+  // be reflected in the solver's aggregate stats.
   const verifiedOp = engine.processOperation({ action: "paid_execution" }, receipt);
   assert.strictEqual(verifiedOp.status, "VERIFIED");
 
