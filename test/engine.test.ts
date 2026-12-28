@@ -48,6 +48,8 @@ function runTests() {
 
   const receipt = handler.generateReceipt(requirement);
   assert.strictEqual(receipt.payer, config.accountAddress);
+  assert.strictEqual(receipt.nonce, requirement.nonce, "receipt must preserve the requirement nonce");
+  assert.ok(receipt.expiry >= requirement.expiry, "receipt expiry must not predate the requirement expiry");
   assert.ok(handler.verifyReceipt(receipt, requirement));
 
   // Test 3: Verified operation processing
