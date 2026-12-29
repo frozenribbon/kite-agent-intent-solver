@@ -11,6 +11,16 @@ import { X402PaymentRequirement } from "../src/types";
  * 2. Generating and verifying an x402 payment receipt via {@link X402PaymentHandler}.
  * 3. Processing an operation with a verified receipt and checking solver stats.
  */
+function assertReceiptMatchesRequirement(
+  receipt: ReturnType<X402PaymentHandler["generateReceipt"]>,
+  requirement: X402PaymentRequirement,
+  payer: string,
+): void {
+  assert.strictEqual(receipt.payer, payer, "receipt must bind to the configured payer address");
+  assert.strictEqual(receipt.nonce, requirement.nonce, "receipt must preserve the requirement nonce");
+  assert.ok(receipt.expiry >= requirement.expiry, "receipt expiry must not predate the requirement expiry");
+}
+
 function runTests() {
   console.log("Running test suite for kite-agent-intent-solver...");
 
@@ -47,9 +57,7 @@ function runTests() {
   };
 
   const receipt = handler.generateReceipt(requirement);
-  assert.strictEqual(receipt.payer, config.accountAddress);
-  assert.strictEqual(receipt.nonce, requirement.nonce, "receipt must preserve the requirement nonce");
-  assert.ok(receipt.expiry >= requirement.expiry, "receipt expiry must not predate the requirement expiry");
+  assertReceiptMatchesRequirement(receipt, requirement, config.accountAddress);
   assert.ok(handler.verifyReceipt(receipt, requirement));
 
   // Test 3: Verified operation processing
