@@ -11,6 +11,20 @@ import { X402PaymentRequirement } from "../src/types";
  * 2. Generating and verifying an x402 payment receipt via {@link X402PaymentHandler}.
  * 3. Processing an operation with a verified receipt and checking solver stats.
  */
+
+/**
+ * Asserts that a generated x402 receipt is consistent with the payment
+ * requirement it was issued for and the expected payer.
+ *
+ * Specifically verifies:
+ * - the receipt is bound to the configured payer address;
+ * - the requirement nonce is preserved verbatim;
+ * - the receipt expiry does not predate the requirement expiry.
+ *
+ * @param receipt - Receipt produced by {@link X402PaymentHandler.generateReceipt}.
+ * @param requirement - Original x402 payment requirement the receipt responds to.
+ * @param payer - Expected payer address, typically the solver account address.
+ */
 function assertReceiptMatchesRequirement(
   receipt: ReturnType<X402PaymentHandler["generateReceipt"]>,
   requirement: X402PaymentRequirement,
