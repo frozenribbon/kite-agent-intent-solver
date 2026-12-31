@@ -8,10 +8,14 @@ export class TtlLruCache<K, V> {
 
   constructor(private capacity: number = 200, private defaultTtlMs: number = 60000) {}
 
+  private isExpired(entry: CacheEntry<V>): boolean {
+    return Date.now() > entry.expiresAt;
+  }
+
   public get(key: K): V | undefined {
     const entry = this.map.get(key);
     if (!entry) return undefined;
-    if (Date.now() > entry.expiresAt) {
+    if (this.isExpired(entry)) {
       this.map.delete(key);
       return undefined;
     }
