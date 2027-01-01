@@ -12,13 +12,16 @@ export class TtlLruCache<K, V> {
     return Date.now() > entry.expiresAt;
   }
 
+  private evictIfExpired(key: K, entry: CacheEntry<V>): boolean {
+    if (!this.isExpired(entry)) return false;
+    this.map.delete(key);
+    return true;
+  }
+
   public get(key: K): V | undefined {
     const entry = this.map.get(key);
     if (!entry) return undefined;
-    if (this.isExpired(entry)) {
-      this.map.delete(key);
-      return undefined;
-    }
+    if (this.evictIfExpired(key, entry)) return undefined;
     // Refresh position for LRU
     this.map.delete(key);
     this.map.set(key, entry);
