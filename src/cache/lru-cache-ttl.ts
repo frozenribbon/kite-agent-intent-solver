@@ -6,7 +6,14 @@ interface CacheEntry<V> {
 export class TtlLruCache<K, V> {
   private map = new Map<K, CacheEntry<V>>();
 
-  constructor(private capacity: number = 200, private defaultTtlMs: number = 60000) {}
+  constructor(private capacity: number = 200, private defaultTtlMs: number = 60000) {
+    if (!Number.isFinite(capacity) || capacity < 1) {
+      this.capacity = 1;
+    } else {
+      this.capacity = Math.floor(capacity);
+    }
+    this.defaultTtlMs = Number.isFinite(defaultTtlMs) && defaultTtlMs > 0 ? defaultTtlMs : 0;
+  }
 
   private isExpired(entry: CacheEntry<V>): boolean {
     return Date.now() > entry.expiresAt;
@@ -29,10 +36,11 @@ export class TtlLruCache<K, V> {
   }
 
   public set(key: K, value: V, ttlMs: number = this.defaultTtlMs): void {
+    const effectiveTtlMs = Number.isFinite(ttlMs) && ttlMs > 0 ? ttlMs : 0;
     if (this.map.size >= this.capacity) {
       const oldestKey = this.map.keys().next().value;
       if (oldestKey !== undefined) this.map.delete(oldestKey);
     }
-    this.map.set(key, { value, expiresAt: Date.now() + ttlMs });
+    this.map.set(key, { value, expiresAt: Date.now() + effectiveTtlMs });
   }
 }
